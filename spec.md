@@ -286,7 +286,7 @@ Provide in-app notifications for:
 - Reservation cancelled.
 - Collection recorded.
 - Listing approaching collection deadline where practical.
-- Reservation expiry where applicable.
+- Reservation marked NO_SHOW by an authorized donor/admin after the collection deadline.
 - New reservation received by donor.
 - Report/moderation outcome where appropriate.
 
