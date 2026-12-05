@@ -148,7 +148,11 @@ export class FoodListingsService {
         ...(input.preparedAt !== undefined ? { preparedAt: input.preparedAt || null } : {}),
         ...(input.bestBeforeAt !== undefined ? { bestBeforeAt: input.bestBeforeAt || null } : {}),
         ...(input.storageInstructions !== undefined ? { storageInstructions: input.storageInstructions || null } : {}),
-        ...(input.allergenInfoStatus ? { allergenInfoStatus: input.allergenInfoStatus } : {}),
+        ...(input.allergenInfoStatus
+          ? { allergenInfoStatus: input.allergenInfoStatus }
+          : input.allergens !== undefined
+            ? { allergenInfoStatus: this.normalizeAllergens(input.allergens).length ? AllergenInfoStatus.DECLARED : AllergenInfoStatus.NOT_PROVIDED }
+            : {}),
         ...(input.allergens ? { allergens: this.normalizeAllergens(input.allergens) } : {}),
         ...(input.pickupLatitude !== undefined ? { pickupLatitude: input.pickupLatitude } : {}),
         ...(input.pickupLongitude !== undefined ? { pickupLongitude: input.pickupLongitude } : {}),
