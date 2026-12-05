@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateFoodListingDto } from './dto/create-food-listing.dto';
 import { UpdateFoodListingDto } from './dto/update-food-listing.dto';
+import { FoodListingQueryDto } from './dto/food-listing-query.dto';
 import { FoodListingsService } from './food-listings.service';
 
 @ApiTags('Food listings')
@@ -18,6 +19,12 @@ export class FoodListingsController {
   @ApiOperation({ summary: 'Create a food listing as a donor' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() input: CreateFoodListingDto) {
     return this.foodListingsService.create(user.id, user.role, input);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Discover eligible public listings with filters and pagination' })
+  discover(@Query() query: FoodListingQueryDto) {
+    return this.foodListingsService.discover(query);
   }
 
   @Get('mine')
