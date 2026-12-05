@@ -1,4 +1,10 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
+import { LoginPage, RegisterPage } from './pages/AuthPages';
+import BrowsePage from './pages/BrowsePage';
+import DonorDashboardPage from './pages/DonorDashboardPage';
+import RecipientDashboardPage from './pages/RecipientDashboardPage';
 
 function HomePage() {
   return (
@@ -10,12 +16,13 @@ function HomePage() {
         can use it.
       </p>
       <div className="hero-actions">
-        <Link className="primary-link" to="/about">
-          How SharePlate works
-        </Link>
-        <a className="secondary-link" href="https://sdgs.un.org/goals/goal12">
-          Why reducing food waste matters
-        </a>
+        <Link className="primary-link" to="/browse">Explore available food</Link>
+        <Link className="secondary-link" to="/register">Join SharePlate</Link>
+      </div>
+      <div className="impact-strip">
+        <div><strong>Share</strong><span>surplus food</span></div>
+        <div><strong>Connect</strong><span>local communities</span></div>
+        <div><strong>Reduce</strong><span>avoidable waste</span></div>
       </div>
     </section>
   );
@@ -27,21 +34,30 @@ function AboutPage() {
       <p className="eyebrow">Our purpose</p>
       <h1 id="about-title">Share surplus. Reduce waste. Feed communities.</h1>
       <p>
-        Donors will be able to publish available surplus food. Recipients will be able to discover
-        nearby listings, reserve available quantities, and coordinate collection.
+        Donors publish surplus food. Recipients discover available listings, reserve whole
+        quantities, and coordinate collection with the donor.
+      </p>
+      <p>
+        SharePlate supports SDG 2 (Zero Hunger), SDG 12 (Responsible Consumption and Production),
+        and SDG 11 (Sustainable Cities and Communities).
       </p>
       <p className="notice">
-        SharePlate is being developed. Food safety remains the responsibility of donors and
-        recipients, and the platform does not certify food or arrange delivery.
+        SharePlate coordinates discovery and collection; it does not certify food as safe or
+        arrange delivery. Donors must provide clear allergen and collection information.
       </p>
-      <Link className="secondary-link" to="/">
-        Back to home
-      </Link>
+      <Link className="secondary-link" to="/browse">Browse available food</Link>
     </section>
   );
 }
 
+function NotFoundPage() {
+  return <section className="empty-state"><h1>Page not found</h1><Link to="/">Return home</Link></section>;
+}
+
 export default function App() {
+  const { user, logout, isLoading } = useAuth();
+  const dashboardPath = user?.role === 'DONOR' ? '/donor' : user?.role === 'RECIPIENT' ? '/recipient' : '/browse';
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -50,20 +66,43 @@ export default function App() {
           <span>SharePlate</span>
         </Link>
         <nav aria-label="Main navigation">
-          <Link to="/">Home</Link>
+          <Link to="/browse">Find food</Link>
           <Link to="/about">About</Link>
+          {!isLoading && user && <Link to={dashboardPath}>Dashboard</Link>}
         </nav>
+        <div className="header-account">
+          {isLoading ? <span className="field-hint">Loading…</span> : user ? (
+            <>
+              <span className="account-name">{user.name}</span>
+              <button className="text-button" onClick={logout}>Sign out</button>
+            </>
+          ) : (
+            <>
+              <Link className="text-button" to="/login">Sign in</Link>
+              <Link className="small-primary-link" to="/register">Join</Link>
+            </>
+          )}
+        </div>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="/browse" element={<BrowsePage />} />
+          <Route path="/login" element={user ? <Navigate to={dashboardPath} replace /> : <LoginPage />} />
+          <Route path="/register" element={user ? <Navigate to={dashboardPath} replace /> : <RegisterPage />} />
+          <Route element={<ProtectedRoute roles={['DONOR']} />}>
+            <Route path="/donor" element={<DonorDashboardPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={['RECIPIENT']} />}>
+            <Route path="/recipient" element={<RecipientDashboardPage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
       <footer>
         <span>SharePlate</span>
-        <span>Supporting SDG 2 and SDG 12</span>
+        <span>Supporting SDG 2, SDG 11 and SDG 12</span>
       </footer>
     </div>
   );
