@@ -23,7 +23,7 @@ describe('OpenAPI document', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('generates a versioned document containing health routes', () => {
