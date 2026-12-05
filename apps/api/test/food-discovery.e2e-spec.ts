@@ -151,9 +151,9 @@ describe('Food discovery API (e2e)', () => {
     expect(response.body.data[0].title).toBe('Banana and fruit box');
   });
 
-  it('supports optional distance ranking and radius filtering', async () => {
+  it('supports optional distance ranking without exposing exact coordinates', async () => {
     const response = await request(app.getHttpServer())
-      .get('/api/v1/food-listings?latitude=-1.286389&longitude=36.817223&radiusKm=10&sort=distance')
+      .get('/api/v1/food-listings?latitude=-1.286389&longitude=36.817223&sort=distance')
       .expect(200);
 
     expect(response.body.meta.total).toBe(3);

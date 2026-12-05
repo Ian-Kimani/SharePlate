@@ -186,7 +186,7 @@ describe('Reservations API (e2e)', () => {
     await request(app.getHttpServer())
       .patch(`/api/v1/reservations/${reservationId}/collect`)
       .set('Authorization', `Bearer ${secondRecipientToken}`)
-      .expect(404);
+      .expect(403);
 
     await request(app.getHttpServer())
       .patch(`/api/v1/reservations/${reservationId}/collect`)

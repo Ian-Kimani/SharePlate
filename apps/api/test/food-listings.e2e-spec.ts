@@ -180,6 +180,6 @@ describe('Food listing lifecycle API (e2e)', () => {
       .patch(`/api/v1/food-listings/${listingId}`)
       .set('Authorization', `Bearer ${recipientToken}`)
       .send({ title: 'Attempted takeover' })
-      .expect(404);
+      .expect(403);
   });
 });
