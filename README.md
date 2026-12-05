@@ -38,6 +38,7 @@ See [docs/development.md](docs/development.md) for setup details and available r
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision: modular monolith](docs/decisions/0001-modular-monolith.md)
 - [Local development guide](docs/development.md)
+- [PostgreSQL and Prisma workflow](docs/database.md)
 
 ## Project status
 
