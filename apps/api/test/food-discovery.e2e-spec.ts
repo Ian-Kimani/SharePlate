@@ -54,6 +54,11 @@ describe('Food discovery API (e2e)', () => {
     await app.close();
   });
 
+  it('lists active categories for listing forms', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/categories').expect(200);
+    expect(response.body.map((category: { name: string }) => category.name)).toContain('Produce');
+  });
+
   it('creates a donor and representative listings', async () => {
     const donor = await request(app.getHttpServer())
       .post('/api/v1/auth/register')
