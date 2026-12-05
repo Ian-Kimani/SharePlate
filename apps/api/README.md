@@ -90,3 +90,17 @@ services hold application behavior, and persistence is injected through PrismaSe
 - Optional latitude/longitude enables Haversine distance ranking; an optional radius excludes listings without coordinates.
 - Allergen exclusions exclude listings with a declared conflict and listings whose allergen information is unknown/not provided. This is a conservative filter, not a food-safety certification.
 - Distance calculation currently runs over the eligible result set in application memory, appropriate for the small capstone dataset. A spatial index/PostGIS should replace it if the dataset grows substantially.
+
+## Reservation endpoints
+
+- `POST /api/v1/reservations` — recipient reserves a positive whole quantity; the API atomically decrements inventory and immediately confirms the reservation.
+- `GET /api/v1/reservations/mine` — recipient views their own reservations.
+- `GET /api/v1/reservations/:id` — visible only to the recipient, listing donor, or administrator.
+- `PATCH /api/v1/reservations/:id/cancel` — recipient cancels a confirmed reservation; inventory is restored exactly once.
+- `PATCH /api/v1/reservations/:id/collect` — listing donor/admin records collection.
+- `PATCH /api/v1/reservations/:id/no-show` — listing donor/admin records a no-show after the collection deadline; inventory is not restored.
+
+Reservation allocation uses a conditional database update inside the same transaction as the
+reservation insert. This prevents two concurrent requests from reserving the same remaining units.
+Exact pickup instructions are revealed to the recipient only while their reservation is confirmed,
+and to the listing donor.
