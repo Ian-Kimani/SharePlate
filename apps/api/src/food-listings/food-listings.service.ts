@@ -1,0 +1,250 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AllergenInfoStatus, ListingStatus, Prisma, UserRole } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateFoodListingDto } from './dto/create-food-listing.dto';
+import { UpdateFoodListingDto } from './dto/update-food-listing.dto';
+
+const PUBLIC_LISTING_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  imageUrl: true,
+  quantityAvailable: true,
+  quantityUnit: true,
+  preparedAt: true,
+  bestBeforeAt: true,
+  collectionDeadline: true,
+  pickupArea: true,
+  pickupLatitude: true,
+  pickupLongitude: true,
+  storageInstructions: true,
+  allergenInfoStatus: true,
+  allergens: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  donor: { select: { name: true } },
+  organization: { select: { name: true, organizationType: true } },
+  category: { select: { id: true, name: true } },
+} satisfies Prisma.FoodListingSelect;
+
+const OWNER_LISTING_SELECT = {
+  ...PUBLIC_LISTING_SELECT,
+  privatePickupInstructions: true,
+} satisfies Prisma.FoodListingSelect;
+
+@Injectable()
+export class FoodListingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(donorId: string, role: UserRole, input: CreateFoodListingDto) {
+    this.assertDonor(role);
+    this.assertValidListingInput(input);
+
+    const category = await this.prisma.category.findUnique({
+      where: { id: input.categoryId },
+      select: { id: true, isActive: true },
+    });
+    if (!category || !category.isActive) {
+      throw new BadRequestException('Select an active food category');
+    }
+
+    if (input.organizationId) {
+      const organization = await this.prisma.organization.findFirst({
+        where: { id: input.organizationId, ownerId: donorId },
+        select: { id: true },
+      });
+      if (!organization) throw new ForbiddenException('You can only use your own organization');
+    }
+
+    return this.prisma.foodListing.create({
+      data: {
+        donorId,
+        categoryId: input.categoryId,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        quantityAvailable: input.quantityAvailable,
+        quantityUnit: input.quantityUnit.trim(),
+        collectionDeadline: input.collectionDeadline,
+        pickupArea: input.pickupArea.trim(),
+        privatePickupInstructions: input.privatePickupInstructions.trim(),
+        ...(input.organizationId ? { organizationId: input.organizationId } : {}),
+        ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
+        ...(input.preparedAt ? { preparedAt: input.preparedAt } : {}),
+        ...(input.bestBeforeAt ? { bestBeforeAt: input.bestBeforeAt } : {}),
+        ...(input.storageInstructions ? { storageInstructions: input.storageInstructions } : {}),
+        ...(input.allergenInfoStatus ? { allergenInfoStatus: input.allergenInfoStatus } : {}),
+        ...(input.allergens ? { allergens: this.normalizeAllergens(input.allergens) } : {}),
+        ...(input.pickupLatitude !== undefined ? { pickupLatitude: input.pickupLatitude } : {}),
+        ...(input.pickupLongitude !== undefined ? { pickupLongitude: input.pickupLongitude } : {}),
+      },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  async findMine(donorId: string, role: UserRole) {
+    this.assertDonor(role);
+    return this.prisma.foodListing.findMany({
+      where: { donorId },
+      orderBy: { createdAt: 'desc' },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  async findPublicById(id: string) {
+    const listing = await this.prisma.foodListing.findUnique({
+      where: { id },
+      select: PUBLIC_LISTING_SELECT,
+    });
+    if (
+      !listing ||
+      [ListingStatus.PAUSED, ListingStatus.CANCELLED, ListingStatus.EXPIRED].includes(listing.status) ||
+      listing.collectionDeadline <= new Date()
+    ) {
+      throw new NotFoundException('Food listing not found');
+    }
+    return listing;
+  }
+
+  async update(id: string, donorId: string, role: UserRole, input: UpdateFoodListingDto) {
+    this.assertDonor(role);
+    const existing = await this.findOwnedEditableListing(id, donorId);
+    this.assertValidListingInput(input, true);
+
+    if (input.categoryId) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: input.categoryId },
+        select: { id: true, isActive: true },
+      });
+      if (!category || !category.isActive) throw new BadRequestException('Select an active food category');
+    }
+    if (input.organizationId) {
+      const organization = await this.prisma.organization.findFirst({
+        where: { id: input.organizationId, ownerId: donorId },
+        select: { id: true },
+      });
+      if (!organization) throw new ForbiddenException('You can only use your own organization');
+    }
+
+    return this.prisma.foodListing.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+        ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+        ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+        ...(input.quantityAvailable !== undefined ? { quantityAvailable: input.quantityAvailable } : {}),
+        ...(input.quantityUnit !== undefined ? { quantityUnit: input.quantityUnit.trim() } : {}),
+        ...(input.collectionDeadline ? { collectionDeadline: input.collectionDeadline } : {}),
+        ...(input.pickupArea !== undefined ? { pickupArea: input.pickupArea.trim() } : {}),
+        ...(input.privatePickupInstructions !== undefined ? { privatePickupInstructions: input.privatePickupInstructions.trim() } : {}),
+        ...(input.organizationId !== undefined ? { organizationId: input.organizationId || null } : {}),
+        ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl || null } : {}),
+        ...(input.preparedAt !== undefined ? { preparedAt: input.preparedAt || null } : {}),
+        ...(input.bestBeforeAt !== undefined ? { bestBeforeAt: input.bestBeforeAt || null } : {}),
+        ...(input.storageInstructions !== undefined ? { storageInstructions: input.storageInstructions || null } : {}),
+        ...(input.allergenInfoStatus ? { allergenInfoStatus: input.allergenInfoStatus } : {}),
+        ...(input.allergens ? { allergens: this.normalizeAllergens(input.allergens) } : {}),
+        ...(input.pickupLatitude !== undefined ? { pickupLatitude: input.pickupLatitude } : {}),
+        ...(input.pickupLongitude !== undefined ? { pickupLongitude: input.pickupLongitude } : {}),
+      },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  async pause(id: string, donorId: string, role: UserRole) {
+    this.assertDonor(role);
+    const listing = await this.findOwnedEditableListing(id, donorId);
+    if (listing.status !== ListingStatus.AVAILABLE) {
+      throw new ConflictException('Only available listings can be paused');
+    }
+    return this.prisma.foodListing.update({
+      where: { id },
+      data: { status: ListingStatus.PAUSED },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  async publish(id: string, donorId: string, role: UserRole) {
+    this.assertDonor(role);
+    const listing = await this.findOwnedEditableListing(id, donorId);
+    if (listing.status !== ListingStatus.PAUSED) {
+      throw new ConflictException('Only paused listings can be published');
+    }
+    if (listing.collectionDeadline <= new Date() || listing.quantityAvailable < 1) {
+      throw new ConflictException('This listing is no longer eligible for publication');
+    }
+    return this.prisma.foodListing.update({
+      where: { id },
+      data: { status: ListingStatus.AVAILABLE },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  async cancel(id: string, donorId: string, role: UserRole) {
+    this.assertDonor(role);
+    const listing = await this.findOwnedEditableListing(id, donorId);
+    const confirmedReservations = await this.prisma.reservation.count({
+      where: { listingId: id, status: 'CONFIRMED' },
+    });
+    if (confirmedReservations > 0) {
+      throw new ConflictException('A listing with confirmed reservations cannot be cancelled');
+    }
+    return this.prisma.foodListing.update({
+      where: { id },
+      data: { status: ListingStatus.CANCELLED },
+      select: OWNER_LISTING_SELECT,
+    });
+  }
+
+  private async findOwnedEditableListing(id: string, donorId: string) {
+    const listing = await this.prisma.foodListing.findFirst({
+      where: { id, donorId },
+      select: {
+        id: true,
+        status: true,
+        quantityAvailable: true,
+        collectionDeadline: true,
+      },
+    });
+    if (!listing) throw new NotFoundException('Food listing not found');
+    if ([ListingStatus.CANCELLED, ListingStatus.EXPIRED, ListingStatus.COMPLETED].includes(listing.status)) {
+      throw new ConflictException('This listing can no longer be changed');
+    }
+    return listing;
+  }
+
+  private assertDonor(role: UserRole): void {
+    if (role !== UserRole.DONOR) throw new ForbiddenException('Only donor accounts can manage food listings');
+  }
+
+  private assertValidListingInput(input: CreateFoodListingDto | UpdateFoodListingDto, partial = false): void {
+    if (!partial || input.collectionDeadline !== undefined) {
+      if (!input.collectionDeadline || input.collectionDeadline <= new Date()) {
+        throw new BadRequestException('Collection deadline must be in the future');
+      }
+    }
+    if ((input.pickupLatitude === undefined) !== (input.pickupLongitude === undefined)) {
+      throw new BadRequestException('Pickup latitude and longitude must be provided together');
+    }
+    if (
+      input.bestBeforeAt &&
+      input.preparedAt &&
+      input.bestBeforeAt < input.preparedAt
+    ) {
+      throw new BadRequestException('Best-before date cannot be earlier than preparation date');
+    }
+    if (input.allergenInfoStatus === AllergenInfoStatus.DECLARED && (!input.allergens || input.allergens.length === 0)) {
+      throw new BadRequestException('List declared allergens or mark allergen information as unknown/not provided');
+    }
+  }
+
+  private normalizeAllergens(allergens: string[]): string[] {
+    return [...new Set(allergens.map((item) => item.trim().toLowerCase()).filter(Boolean))];
+  }
+}
