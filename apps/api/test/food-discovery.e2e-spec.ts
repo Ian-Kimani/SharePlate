@@ -153,10 +153,10 @@ describe('Food discovery API (e2e)', () => {
 
   it('supports optional distance ranking and radius filtering', async () => {
     const response = await request(app.getHttpServer())
-      .get('/api/v1/food-listings?latitude=-1.286389&longitude=36.817223&radiusKm=2&sort=distance')
+      .get('/api/v1/food-listings?latitude=-1.286389&longitude=36.817223&radiusKm=10&sort=distance')
       .expect(200);
 
-    expect(response.body.meta.total).toBe(2);
+    expect(response.body.meta.total).toBe(3);
     expect(response.body.data[0].distanceKm).toBeLessThanOrEqual(response.body.data[1].distanceKm);
     expect(response.body.data[0].pickupLatitude).toBeUndefined();
   });

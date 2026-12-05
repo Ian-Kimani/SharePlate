@@ -9,7 +9,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 describe('Food listing lifecycle API (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  const prefix = `shareplate-listing-e2e-${randomUUID()}`;
+  const prefix = `sp-list-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const createdUserIds: string[] = [];
   let donorToken = '';
   let recipientToken = '';
