@@ -21,8 +21,6 @@ const PUBLIC_LISTING_SELECT = {
   bestBeforeAt: true,
   collectionDeadline: true,
   pickupArea: true,
-  pickupLatitude: true,
-  pickupLongitude: true,
   storageInstructions: true,
   allergenInfoStatus: true,
   allergens: true,
@@ -37,6 +35,8 @@ const PUBLIC_LISTING_SELECT = {
 const OWNER_LISTING_SELECT = {
   ...PUBLIC_LISTING_SELECT,
   privatePickupInstructions: true,
+  pickupLatitude: true,
+  pickupLongitude: true,
 } satisfies Prisma.FoodListingSelect;
 
 @Injectable()
@@ -79,7 +79,7 @@ export class FoodListingsService {
         ...(input.preparedAt ? { preparedAt: input.preparedAt } : {}),
         ...(input.bestBeforeAt ? { bestBeforeAt: input.bestBeforeAt } : {}),
         ...(input.storageInstructions ? { storageInstructions: input.storageInstructions } : {}),
-        ...(input.allergenInfoStatus ? { allergenInfoStatus: input.allergenInfoStatus } : {}),
+        allergenInfoStatus: input.allergenInfoStatus ?? (input.allergens?.length ? AllergenInfoStatus.DECLARED : AllergenInfoStatus.NOT_PROVIDED),
         ...(input.allergens ? { allergens: this.normalizeAllergens(input.allergens) } : {}),
         ...(input.pickupLatitude !== undefined ? { pickupLatitude: input.pickupLatitude } : {}),
         ...(input.pickupLongitude !== undefined ? { pickupLongitude: input.pickupLongitude } : {}),
@@ -244,6 +244,9 @@ export class FoodListingsService {
       (!input.allergens || this.normalizeAllergens(input.allergens).length === 0)
     ) {
       throw new BadRequestException('List declared allergens or mark allergen information as unknown/not provided');
+    }
+    if (input.allergenInfoStatus && input.allergenInfoStatus !== AllergenInfoStatus.DECLARED && normalizedAllergens?.length) {
+      throw new BadRequestException('Allergens can only be supplied when allergen information is marked DECLARED');
     }
   }
 
