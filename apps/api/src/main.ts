@@ -9,6 +9,13 @@ import { setupOpenApi } from './openapi';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   const config = app.get(ConfigService);
+  const allowedOrigins = config.getOrThrow<string>('FRONTEND_URL').split(',').map((origin) => origin.trim());
+  app.enableCors({
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
 
   app.setGlobalPrefix('api/v1', {
     exclude: [
