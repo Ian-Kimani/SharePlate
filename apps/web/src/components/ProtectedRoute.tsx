@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth, UserRole } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
+import type { UserRole } from '../context/AuthContext';
 
 export default function ProtectedRoute({ roles }: { roles?: UserRole[] }) {
   const { user, isLoading } = useAuth();
