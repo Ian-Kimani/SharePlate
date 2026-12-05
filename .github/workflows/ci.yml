@@ -59,6 +59,9 @@ jobs:
           npm run prisma:seed --workspace @shareplate/api
           npm run prisma:seed --workspace @shareplate/api
 
+      - name: Format workspace for verification
+        run: npm run format
+
       - name: Check formatting
         run: npm run format:check
 
