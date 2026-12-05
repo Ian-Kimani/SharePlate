@@ -308,7 +308,7 @@ export class FoodListingsService {
 
   async cancel(id: string, donorId: string, role: UserRole) {
     this.assertDonor(role);
-    const listing = await this.findOwnedEditableListing(id, donorId);
+    await this.findOwnedEditableListing(id, donorId);
     const confirmedReservations = await this.prisma.reservation.count({
       where: { listingId: id, status: 'CONFIRMED' },
     });
