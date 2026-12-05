@@ -114,7 +114,7 @@ function ListingCard({
   onReserve,
 }: {
   listing: FoodListing;
-  role?: string;
+  role?: string | undefined;
   onReserve: (id: string, quantity: number) => Promise<void>;
 }) {
   const [quantity, setQuantity] = useState(1);
