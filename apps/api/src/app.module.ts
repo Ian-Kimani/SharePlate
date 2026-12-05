@@ -3,6 +3,9 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnvironment } from './config/env.validation';
 import { RequestIdMiddleware } from './common/request-id.middleware';
 import { HealthModule } from './health/health.module';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 
 @Module({
   imports: [
@@ -12,6 +15,9 @@ import { HealthModule } from './health/health.module';
       validate: validateEnvironment,
     }),
     HealthModule,
+    AuthModule,
+    UsersModule,
+    OrganizationsModule,
   ],
   providers: [RequestIdMiddleware],
 })
