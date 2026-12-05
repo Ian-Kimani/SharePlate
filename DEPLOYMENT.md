@@ -1,10 +1,19 @@
 # SharePlate deployment guide
 
-This guide describes the intended capstone deployment using PostgreSQL, Render for the NestJS API,
-and Vercel for the React client. Deploy only after the implementation PRs have been merged and the
-CI workflow passes.
+This guide documents the SharePlate capstone deployment: PostgreSQL for persistent data, Render for
+the NestJS API, and Vercel for the React client.
 
-## 1. PostgreSQL database
+## 1. Production services
+
+- **Frontend:** https://share-plate-lg9h.vercel.app
+- **Backend API:** https://shareplate-xh32.onrender.com
+- **Swagger/OpenAPI:** https://shareplate-xh32.onrender.com/docs
+- **Repository:** https://github.com/Ian-Kimani/SharePlate
+
+The public URLs are deployment targets, not a substitute for the production acceptance checks at the
+end of this guide. Confirm that both services are available before a presentation.
+
+## 2. PostgreSQL database
 
 Create a managed PostgreSQL database. Keep the connection URL private and configure it as
 `DATABASE_URL` on the API service. Use the provider's internal connection URL when the API and
@@ -12,12 +21,12 @@ database are in the same hosting region/network.
 
 Do not commit database credentials or paste production URLs into source files.
 
-## 2. Deploy the API to Render
+## 3. Deploy the API to Render
 
 Create a Web Service from the SharePlate GitHub repository.
 
 - **Root directory:** repository root
-- **Runtime:** Node
+- **Runtime:** Node 22 or newer (the repository requires Node >=22.14.0)
 - **Build command:**
 
 ```bash
@@ -40,10 +49,11 @@ Configure these environment variables in Render:
 | `PORT` | Use the port supplied by Render |
 | `DATABASE_URL` | Managed PostgreSQL connection URL |
 | `JWT_SECRET` | Cryptographically random secret, at least 32 characters |
-| `FRONTEND_URL` | Exact Vercel frontend origin, e.g. `https://shareplate.example` |
+| `FRONTEND_URL` | Exact Vercel frontend origin, e.g. `https://share-plate-lg9h.vercel.app` |
 
 If multiple frontend origins are intentionally required, provide a comma-separated list of exact
-HTTP(S) origins. Do not use a wildcard in production.
+HTTP(S) origins. Do not use a wildcard in production. The value is an origin only: do not append
+an API path or application route.
 
 After deployment, verify:
 
@@ -54,7 +64,7 @@ After deployment, verify:
 The health endpoints do not expose secrets or database details. Swagger is intended for API
 inspection; do not treat it as an authorization boundary.
 
-## 3. Deploy the frontend to Vercel
+## 4. Deploy the frontend to Vercel
 
 Create a Vercel project connected to the same repository.
 
@@ -62,6 +72,7 @@ Create a Vercel project connected to the same repository.
 - **Framework preset:** Vite
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
+- **Install command:** `npm install --include=dev` (ensures workspace build tools are installed)
 
 Configure:
 
@@ -73,17 +84,23 @@ The API client appends versioned routes such as `/v1/auth/login`, so the base UR
 `/api`. Never put `DATABASE_URL`, `JWT_SECRET`, or other server-only credentials in Vite
 environment variables. Vite variables are exposed to the browser bundle.
 
-The `apps/web/vercel.json` rewrite supports React Router deep links.
+The `apps/web/vercel.json` rewrite supports React Router deep links. After changing environment
+variables, trigger a new deployment so the frontend bundle receives the updated values.
 
-## 4. Database migrations and seed
+## 5. Database migrations and category initialisation
 
-The first deployment must apply committed migrations using:
+The Render Start Command applies committed Prisma migrations before starting the API:
 
 ```bash
 npm run prisma:migrate:deploy --workspace @shareplate/api
 ```
 
-The category seed is safe to run repeatedly:
+On API startup, `PrismaService` connects to PostgreSQL and performs idempotent upserts for the six
+default food categories: Bakery, Produce, Prepared meals, Pantry, Dairy, and Other. This means a
+fresh production database is initialised without requiring Render Shell access or a separate manual
+seed command. Repeated starts do not create duplicate category rows.
+
+For local development, the explicit seed command is also available:
 
 ```bash
 npm run prisma:seed --workspace @shareplate/api
@@ -92,7 +109,7 @@ npm run prisma:seed --workspace @shareplate/api
 Use `prisma migrate dev` only in development when creating a new migration. Never use
 `prisma migrate reset` or `prisma migrate dev` against the production database.
 
-## 5. Local verification
+## 6. Local verification
 
 From the repository root:
 
@@ -115,11 +132,12 @@ npm run dev --workspace @shareplate/web
 
 The Vite development server proxies `/api` requests to the API on `http://localhost:3000`.
 
-## 6. Production acceptance checklist
+## 7. Production acceptance checklist
 
 - [ ] CI passes formatting, lint, type-check, unit tests, PostgreSQL e2e tests, and builds.
 - [ ] A clean PostgreSQL database accepts all committed migrations.
-- [ ] The category seed can run twice without duplicate rows.
+- [ ] API startup initialises the six default categories.
+- [ ] The categories endpoint returns the expected active categories.
 - [ ] API health endpoints respond on the deployed URL.
 - [ ] Swagger loads at `/docs`.
 - [ ] CORS allows only the configured Vercel origin(s).
@@ -131,4 +149,5 @@ The Vite development server proxies `/api` requests to the API on `http://localh
 - [ ] React Router deep links refresh successfully.
 - [ ] No secrets are committed or exposed in the frontend bundle.
 
-A deployment is not complete until these flows have been tested against the public URLs.
+A deployment is not complete until these flows have been tested against the public URLs. Record any
+acceptance check that could not be performed and do not describe it as verified.
