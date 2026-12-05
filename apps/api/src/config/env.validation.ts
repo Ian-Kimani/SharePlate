@@ -5,6 +5,7 @@ export interface AppEnvironment {
   PORT: number;
   DATABASE_URL?: string;
   JWT_SECRET: string;
+  FRONTEND_URL: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): AppEnvironment {
@@ -44,7 +45,24 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
     throw new Error('JWT_SECRET must be at least 32 characters long');
   }
 
+  const frontendUrl = config.FRONTEND_URL ?? 'http://localhost:5173';
+  if (typeof frontendUrl !== 'string' || frontendUrl.trim().length === 0) {
+    throw new Error('FRONTEND_URL must contain one or more valid frontend origins');
+  }
+  const frontendOrigins = frontendUrl.split(',').map((origin) => origin.trim());
+  try {
+    for (const origin of frontendOrigins) {
+      const parsedOrigin = new URL(origin);
+      if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') {
+        throw new Error('Invalid protocol');
+      }
+    }
+  } catch {
+    throw new Error('FRONTEND_URL must contain comma-separated http(s) origins');
+  }
+
   return {
+    FRONTEND_URL: frontendOrigins.join(','),
     JWT_SECRET: jwtSecret,
     NODE_ENV: nodeEnv as AppEnvironment['NODE_ENV'],
     PORT: port,
