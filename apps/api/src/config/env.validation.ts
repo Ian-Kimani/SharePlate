@@ -3,6 +3,7 @@ const validEnvironments = new Set(['development', 'test', 'production']);
 export interface AppEnvironment {
   NODE_ENV: 'development' | 'test' | 'production';
   PORT: number;
+  DATABASE_URL?: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): AppEnvironment {
@@ -17,8 +18,29 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
     throw new Error('PORT must be an integer between 1 and 65535');
   }
 
+  const rawDatabaseUrl = config.DATABASE_URL;
+  let databaseUrl: string | undefined;
+  if (rawDatabaseUrl !== undefined && rawDatabaseUrl !== '') {
+    if (typeof rawDatabaseUrl !== 'string') {
+      throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL');
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(rawDatabaseUrl);
+    } catch {
+      throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL');
+    }
+    if (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:') {
+      throw new Error('DATABASE_URL must use the postgresql:// or postgres:// protocol');
+    }
+    databaseUrl = rawDatabaseUrl;
+  } else if (nodeEnv !== 'test') {
+    throw new Error('DATABASE_URL is required outside the test environment');
+  }
+
   return {
     NODE_ENV: nodeEnv as AppEnvironment['NODE_ENV'],
     PORT: port,
+    ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
   };
 }
