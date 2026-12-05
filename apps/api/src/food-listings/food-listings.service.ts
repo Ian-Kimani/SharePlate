@@ -352,6 +352,24 @@ export class FoodListingsService {
     if ((input.pickupLatitude === undefined) !== (input.pickupLongitude === undefined)) {
       throw new BadRequestException('Pickup latitude and longitude must be provided together');
     }
+    if (input.title !== undefined && input.title.trim().length < 2) {
+      throw new BadRequestException('Listing title must contain at least 2 characters');
+    }
+    if (input.description !== undefined && input.description.trim().length < 2) {
+      throw new BadRequestException('Listing description must contain at least 2 characters');
+    }
+    if (input.quantityUnit !== undefined && input.quantityUnit.trim().length === 0) {
+      throw new BadRequestException('Quantity unit is required');
+    }
+    if (input.pickupArea !== undefined && input.pickupArea.trim().length === 0) {
+      throw new BadRequestException('Approximate pickup area is required');
+    }
+    if (
+      input.privatePickupInstructions !== undefined &&
+      input.privatePickupInstructions.trim().length === 0
+    ) {
+      throw new BadRequestException('Private pickup instructions are required');
+    }
     if (
       input.bestBeforeAt &&
       input.preparedAt &&
