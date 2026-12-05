@@ -16,6 +16,6 @@ export class PaginationQueryDto {
   limit = 20;
 
   @IsOptional()
-  @IsIn(['newest', 'deadline'])
-  sort: 'newest' | 'deadline' = 'newest';
+  @IsIn(['newest', 'deadline', 'distance'])
+  sort: 'newest' | 'deadline' | 'distance' = 'newest';
 }
