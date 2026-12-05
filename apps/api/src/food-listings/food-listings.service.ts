@@ -359,14 +359,25 @@ export class FoodListingsService {
     ) {
       throw new BadRequestException('Best-before date cannot be earlier than preparation date');
     }
+    const normalizedAllergens = input.allergens
+      ? this.normalizeAllergens(input.allergens)
+      : undefined;
     if (
       input.allergenInfoStatus === AllergenInfoStatus.DECLARED &&
-      (!input.allergens || this.normalizeAllergens(input.allergens).length === 0)
+      (!normalizedAllergens || normalizedAllergens.length === 0)
     ) {
-      throw new BadRequestException('List declared allergens or mark allergen information as unknown/not provided');
+      throw new BadRequestException(
+        'List declared allergens or mark allergen information as unknown/not provided',
+      );
     }
-    if (input.allergenInfoStatus && input.allergenInfoStatus !== AllergenInfoStatus.DECLARED && normalizedAllergens?.length) {
-      throw new BadRequestException('Allergens can only be supplied when allergen information is marked DECLARED');
+    if (
+      input.allergenInfoStatus &&
+      input.allergenInfoStatus !== AllergenInfoStatus.DECLARED &&
+      normalizedAllergens?.length
+    ) {
+      throw new BadRequestException(
+        'Allergens can only be supplied when allergen information is marked DECLARED',
+      );
     }
   }
 
