@@ -16,7 +16,25 @@ npm run start:dev --workspace @shareplate/api
 ```
 
 The API listens on port 3000 by default. `GET /health` is the liveness endpoint and
-`GET /health/ready` is the readiness endpoint.
+`GET /health/ready` is the readiness endpoint. Versioned routes use `/api/v1`; Swagger UI is at
+`/docs`.
+
+## Authentication and profiles
+
+- `POST /api/v1/auth/register` creates a DONOR or RECIPIENT account and returns a bearer token.
+- `POST /api/v1/auth/login` authenticates an account.
+- `GET /api/v1/auth/me` returns the authenticated account.
+- `GET /api/v1/users/me` and `PATCH /api/v1/users/me` manage the current user's safe profile fields.
+- `POST /api/v1/organizations`, `GET /api/v1/organizations/me`, and
+  `PATCH /api/v1/organizations/me` manage the donor's single owned organization.
+
+Public registration cannot create an ADMIN. Admin accounts must be provisioned through a trusted
+operator/database process, never by accepting a client-supplied ADMIN role. Passwords are hashed;
+password hashes are never returned. Protected routes verify the JWT and re-check that the account
+is active.
+
+Set a strong, random `JWT_SECRET` of at least 32 characters in `apps/api/.env`. Do not use the
+committed example value in production.
 
 ## Database workflow
 
