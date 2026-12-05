@@ -82,3 +82,11 @@ npm run build --workspace @shareplate/api
 
 Feature areas should be added as bounded-context modules; controllers handle transport concerns,
 services hold application behavior, and persistence is injected through PrismaService.
+
+## Discovery
+
+- `GET /api/v1/food-listings` lists only AVAILABLE, non-expired listings with remaining quantity.
+- Supports text search, category, minimum quantity, bounded pagination, and newest/deadline sorting.
+- Optional latitude/longitude enables Haversine distance ranking; an optional radius excludes listings without coordinates.
+- Allergen exclusions exclude listings with a declared conflict and listings whose allergen information is unknown/not provided. This is a conservative filter, not a food-safety certification.
+- Distance calculation currently runs over the eligible result set in application memory, appropriate for the small capstone dataset. A spatial index/PostGIS should replace it if the dataset grows substantially.
