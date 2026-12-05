@@ -104,3 +104,15 @@ Reservation allocation uses a conditional database update inside the same transa
 reservation insert. This prevents two concurrent requests from reserving the same remaining units.
 Exact pickup instructions are revealed to the recipient only while their reservation is confirmed,
 and to the listing donor.
+
+## Reservation endpoints
+
+- `POST /api/v1/reservations` — recipient reserves a positive whole quantity. A conditional inventory update and reservation insert run in one transaction; successful reservations are immediately CONFIRMED.
+- `GET /api/v1/reservations/mine` — recipient views their own reservation history.
+- `GET /api/v1/reservations/:id` — visible only to the recipient, listing donor, or administrator.
+- `PATCH /api/v1/reservations/:id/cancel` — recipient cancels a confirmed reservation; inventory is restored exactly once.
+- `PATCH /api/v1/reservations/:id/collect` — listing donor/admin records collection.
+- `PATCH /api/v1/reservations/:id/no-show` — listing donor/admin records a no-show after the collection deadline; inventory is not restored.
+
+The recipient receives exact pickup instructions only while their reservation is CONFIRMED. Public
+listing responses never include those instructions or precise pickup coordinates.
