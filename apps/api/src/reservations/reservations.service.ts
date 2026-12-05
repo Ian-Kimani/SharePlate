@@ -271,7 +271,10 @@ export class ReservationsService {
         reservation.listing.status === ListingStatus.FULLY_RESERVED
       ) {
         const notCollected = await tx.reservation.count({
-          where: { listingId: reservation.listingId, status: { not: ReservationStatus.COLLECTED } },
+          where: {
+            listingId: reservation.listingId,
+            status: { notIn: [ReservationStatus.COLLECTED, ReservationStatus.CANCELLED] },
+          },
         });
         const nextListingStatus = notCollected === 0
           ? ListingStatus.COMPLETED
