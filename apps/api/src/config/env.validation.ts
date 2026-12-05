@@ -45,7 +45,7 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
     throw new Error('JWT_SECRET must be at least 32 characters long');
   }
 
-  const frontendUrl = config.FRONTEND_URL ?? 'http://localhost:5173';
+  const frontendUrl = config.FRONTEND_URL ?? (nodeEnv === 'production' ? undefined : 'http://localhost:5173');
   if (typeof frontendUrl !== 'string' || frontendUrl.trim().length === 0) {
     throw new Error('FRONTEND_URL must contain one or more valid frontend origins');
   }
@@ -53,8 +53,11 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
   try {
     for (const origin of frontendOrigins) {
       const parsedOrigin = new URL(origin);
-      if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') {
-        throw new Error('Invalid protocol');
+      if (
+        (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') ||
+        parsedOrigin.origin !== origin.replace(/\\/$/, '')
+      ) {
+        throw new Error('Invalid frontend origin');
       }
     }
   } catch {
