@@ -214,7 +214,7 @@ export class ReservationsService {
     id: string,
     actorId: string,
     role: UserRole,
-    outcome: ReservationStatus.COLLECTED | ReservationStatus.NO_SHOW,
+    outcome: Extract<ReservationStatus, 'COLLECTED' | 'NO_SHOW'>,
   ) {
     if (role !== UserRole.DONOR && role !== UserRole.ADMIN) {
       throw new ForbiddenException('Only the listing donor or an administrator can record this outcome');

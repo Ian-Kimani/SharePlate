@@ -36,6 +36,7 @@ describe('SharePlate application', () => {
     renderApp('/');
 
     expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: /join/i })).toHaveAttribute('href', '/register');
+    const joinLink = screen.getAllByRole('link').find((link) => link.textContent?.trim() === 'Join');
+    expect(joinLink).toHaveAttribute('href', '/register');
   });
 });

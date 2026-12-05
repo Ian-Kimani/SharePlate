@@ -220,7 +220,7 @@ export class FoodListingsService {
     });
     if (
       !listing ||
-      [ListingStatus.PAUSED, ListingStatus.CANCELLED, ListingStatus.EXPIRED].includes(listing.status) ||
+      new Set<ListingStatus>([ListingStatus.PAUSED, ListingStatus.CANCELLED, ListingStatus.EXPIRED]).has(listing.status) ||
       listing.collectionDeadline <= new Date()
     ) {
       throw new NotFoundException('Food listing not found');
@@ -333,7 +333,7 @@ export class FoodListingsService {
       },
     });
     if (!listing) throw new NotFoundException('Food listing not found');
-    if ([ListingStatus.CANCELLED, ListingStatus.EXPIRED, ListingStatus.COMPLETED].includes(listing.status)) {
+    if (new Set<ListingStatus>([ListingStatus.CANCELLED, ListingStatus.EXPIRED, ListingStatus.COMPLETED]).has(listing.status)) {
       throw new ConflictException('This listing can no longer be changed');
     }
     return listing;

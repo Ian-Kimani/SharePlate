@@ -9,7 +9,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 describe('Reservations API (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  const prefix = `shareplate-reservation-e2e-${randomUUID()}`;
+  const prefix = `sp-res-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const createdUserIds: string[] = [];
   let donorToken = '';
   let recipientToken = '';
@@ -186,7 +186,7 @@ describe('Reservations API (e2e)', () => {
     await request(app.getHttpServer())
       .patch(`/api/v1/reservations/${reservationId}/collect`)
       .set('Authorization', `Bearer ${secondRecipientToken}`)
-      .expect(404);
+      .expect(403);
 
     await request(app.getHttpServer())
       .patch(`/api/v1/reservations/${reservationId}/collect`)
