@@ -75,7 +75,7 @@ CREATE TABLE "food_listings" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "food_listings_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "food_listings_quantityAvailable_check" CHECK ("quantityAvailable" > 0),
+  CONSTRAINT "food_listings_quantityAvailable_check" CHECK ("quantityAvailable" >= 0),
   CONSTRAINT "food_listings_quantityUnit_check" CHECK (length(trim("quantityUnit")) > 0)
 );
 CREATE INDEX "food_listings_status_collectionDeadline_idx" ON "food_listings"("status", "collectionDeadline");
