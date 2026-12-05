@@ -1,0 +1,7 @@
+{
+  "name": "@shareplate/api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SharePlate NestJS API workspace",
+  "scripts": {}
+}
