@@ -31,6 +31,7 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://shareplate:shareplate@localhost:5432/shareplate_test?schema=public
+      JWT_SECRET: test-only-secret-that-is-at-least-32-characters
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
