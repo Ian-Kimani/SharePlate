@@ -8,6 +8,7 @@ describe('OpenAPI document', () => {
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
+    process.env.JWT_SECRET ??= 'test-only-secret-that-is-at-least-32-characters';
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
