@@ -4,6 +4,7 @@ export interface AppEnvironment {
   NODE_ENV: 'development' | 'test' | 'production';
   PORT: number;
   DATABASE_URL?: string;
+  JWT_SECRET: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): AppEnvironment {
@@ -38,7 +39,13 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
     throw new Error('DATABASE_URL is required outside the test environment');
   }
 
+  const jwtSecret = config.JWT_SECRET;
+  if (typeof jwtSecret !== 'string' || jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters long');
+  }
+
   return {
+    JWT_SECRET: jwtSecret,
     NODE_ENV: nodeEnv as AppEnvironment['NODE_ENV'],
     PORT: port,
     ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
