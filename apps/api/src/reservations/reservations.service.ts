@@ -135,12 +135,12 @@ export class ReservationsService {
     if (!reservation) throw new NotFoundException('Reservation not found');
 
     const isRecipient = reservation.recipientId === userId;
-    const isDonor = reservation.listing.donorId === userId;
+    const { donorId, ...listing } = reservation.listing;
+    const isDonor = donorId === userId;
     if (!isRecipient && !isDonor && role !== UserRole.ADMIN) {
       throw new NotFoundException('Reservation not found');
     }
 
-    const { donorId: _donorId, ...listing } = reservation.listing;
     return this.filterPickupInstructions({ ...reservation, listing }, isRecipient);
   }
 
