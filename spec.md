@@ -378,7 +378,7 @@ A user has one primary role (DONOR, RECIPIENT, or ADMIN) in the MVP. An organiza
 - storageInstructions (optional)
 - allergenInfoStatus (DECLARED, NONE_DECLARED, UNKNOWN — finalize wording carefully)
 - allergens (normalized relation or string array; choose based on query needs)
-- status (AVAILABLE, FULLY_RESERVED, COMPLETED, EXPIRED, CANCELLED)
+- status (AVAILABLE, PAUSED, FULLY_RESERVED, COMPLETED, EXPIRED, CANCELLED)
 - createdAt / updatedAt
 
 ### Reservation
@@ -509,6 +509,7 @@ Use REST, JSON, and a consistent prefix: `/api/v1`.
 - GET `/reservations/:id`
 - PATCH `/reservations/:id/cancel`
 - PATCH `/reservations/:id/collect`
+- PATCH `/reservations/:id/no-show` (authorized donor/admin after the collection deadline)
 - GET `/food-listings/:id/reservations` (listing owner/admin)
 
 ### Recommendations
