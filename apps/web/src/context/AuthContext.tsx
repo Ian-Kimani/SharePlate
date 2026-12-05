@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api';
 
@@ -28,7 +29,7 @@ interface AuthResponse {
 const TOKEN_KEY = 'shareplate_access_token';
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(() =>
     window.sessionStorage.getItem(TOKEN_KEY),
   );
