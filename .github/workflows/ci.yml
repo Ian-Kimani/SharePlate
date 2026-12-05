@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Install, validate, test, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shareplate
+          POSTGRES_PASSWORD: shareplate
+          POSTGRES_DB: shareplate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shareplate -d shareplate_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://shareplate:shareplate@localhost:5432/shareplate_test?schema=public
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install workspace dependencies
+        run: npm install
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace @shareplate/api
+
+      - name: Validate Prisma schema
+        run: npm run prisma:validate --workspace @shareplate/api
+
+      - name: Apply migrations to clean PostgreSQL
+        run: npm run prisma:migrate:deploy --workspace @shareplate/api
+
+      - name: Verify repeatable seed
+        run: |
+          npm run prisma:seed --workspace @shareplate/api
+          npm run prisma:seed --workspace @shareplate/api
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit and e2e tests
+        run: npm test
+
+      - name: Build workspaces
+        run: npm run build
