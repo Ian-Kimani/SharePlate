@@ -67,8 +67,11 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
-      - name: Unit and e2e tests
+      - name: Unit tests
         run: npm test
+
+      - name: API end-to-end tests
+        run: npm run test:e2e --workspace @shareplate/api
 
       - name: Build workspaces
         run: npm run build
