@@ -270,9 +270,15 @@ export class ReservationsService {
         reservation.listing.quantityAvailable === 0 &&
         reservation.listing.status === ListingStatus.FULLY_RESERVED
       ) {
+        const notCollected = await tx.reservation.count({
+          where: { listingId: reservation.listingId, status: { not: ReservationStatus.COLLECTED } },
+        });
+        const nextListingStatus = notCollected === 0
+          ? ListingStatus.COMPLETED
+          : ListingStatus.EXPIRED;
         await tx.foodListing.update({
           where: { id: reservation.listingId },
-          data: { status: ListingStatus.COMPLETED },
+          data: { status: nextListingStatus },
         });
       }
 
