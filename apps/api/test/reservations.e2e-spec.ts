@@ -11,7 +11,6 @@ describe('Reservations API (e2e)', () => {
   let prisma: PrismaService;
   const prefix = `shareplate-reservation-e2e-${randomUUID()}`;
   const createdUserIds: string[] = [];
-  let donorId = '';
   let donorToken = '';
   let recipientToken = '';
   let secondRecipientToken = '';
@@ -44,7 +43,6 @@ describe('Reservations API (e2e)', () => {
     categoryId = category.id;
 
     const donor = await register('donor', 'DONOR');
-    donorId = donor.user.id;
     donorToken = donor.accessToken;
     const recipient = await register('recipient', 'RECIPIENT');
     recipientToken = recipient.accessToken;
