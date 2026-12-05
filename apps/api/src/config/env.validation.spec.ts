@@ -9,6 +9,7 @@ describe('validateEnvironment', () => {
       NODE_ENV: 'test',
       PORT: 3000,
       JWT_SECRET: testJwtSecret,
+      FRONTEND_URL: 'http://localhost:5173',
     });
   });
 
@@ -25,6 +26,7 @@ describe('validateEnvironment', () => {
       PORT: 4100,
       DATABASE_URL: testDatabaseUrl,
       JWT_SECRET: testJwtSecret,
+      FRONTEND_URL: 'http://localhost:5173',
     });
   });
 
@@ -58,6 +60,12 @@ describe('validateEnvironment', () => {
       }),
     ).toThrow('DATABASE_URL must use the postgresql:// or postgres:// protocol');
   });
+  it('rejects invalid frontend origins', () => {
+    expect(() => validateEnvironment({ NODE_ENV: 'test', JWT_SECRET: testJwtSecret, FRONTEND_URL: 'javascript:alert(1)' })).toThrow(
+      'FRONTEND_URL must contain comma-separated http(s) origins',
+    );
+  });
+
   it('rejects weak JWT secrets', () => {
     expect(() =>
       validateEnvironment({ NODE_ENV: 'test', JWT_SECRET: 'too-short' }),
