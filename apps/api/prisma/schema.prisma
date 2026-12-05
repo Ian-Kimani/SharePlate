@@ -31,6 +31,7 @@ enum AllergenInfoStatus {
 
 enum ListingStatus {
   AVAILABLE
+  PAUSED
   FULLY_RESERVED
   COMPLETED
   EXPIRED
