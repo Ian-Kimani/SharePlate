@@ -1,6 +1,6 @@
 # SharePlate — Product & Technical Specification
 
-**Status:** Proposed — Phase 0  
+**Status:** Approved baseline — implementation in progress  
 **Project:** PLP Academy Capstone  
 **Product:** SharePlate  
 **Tagline:** Share surplus. Reduce waste. Feed communities.  
@@ -209,13 +209,13 @@ A listing should include:
 - Status and timestamps.
 
 Rules:
-- Quantity must be greater than zero.
+- Quantity must be a positive integer; fractional quantities are not supported in the MVP.
+- Quantity unit is a required, human-readable label (for example portions, bags, or boxes).
 - Collection deadline must be in the future when publishing.
 - Only the owner/authorized donor may edit or cancel a listing.
 - A listing with no available quantity cannot accept a new reservation.
 - A cancelled or expired listing cannot accept a reservation.
-- Public views show only approximate pickup location.
-- Precise pickup instructions are available only to eligible reservation participants.
+- Public views show only an approximate pickup area. Exact pickup instructions are returned only to the donor/authorized organization owner and the recipient whose reservation is CONFIRMED.
 - The system must not imply that missing allergen information means allergen-free.
 
 ### FR-05 Discovery and search
@@ -234,13 +234,13 @@ Reservation states:
 - **CONFIRMED:** inventory has been reserved and awaits collection.
 - **COLLECTED:** handover has been recorded.
 - **CANCELLED:** reservation was cancelled and any held inventory released.
-- **EXPIRED:** reservation hold expired and any held inventory released.
+- **NO_SHOW:** the recipient did not collect; an authorized donor/admin records this after the listing collection deadline. This does not restore inventory.
 
-For the MVP, a successful reservation immediately becomes CONFIRMED. A separate PENDING state is not required unless the product later adds donor approval.
+For the MVP, a successful reservation immediately becomes CONFIRMED. A separate PENDING state is not used.
 
 Rules:
 - Only authenticated, active recipients may reserve.
-- Quantity must be a positive integer (or a validated decimal if the chosen unit requires fractional quantities; decide and document before schema migration).
+- Quantity must be a positive integer; each listing has a required unit label.
 - Recipient cannot reserve their own listing.
 - Listing must be AVAILABLE and before its collection deadline.
 - Reservation quantity cannot exceed current available quantity.
@@ -248,7 +248,7 @@ Rules:
 - Concurrent requests must not oversubscribe inventory.
 - Cancellation must be idempotent or reject repeated transitions without restoring inventory twice.
 - Collection can only be recorded for a CONFIRMED reservation by an authorized donor/admin or the agreed participant workflow.
-- Expired reservation holds, if introduced, must restore inventory exactly once.
+- Marking a reservation NO_SHOW does not restore inventory. The reserved quantity remains consumed because the collection window has passed.
 - Every transition must validate the previous state.
 
 ### FR-07 Smart food matching (advanced feature)
@@ -286,7 +286,7 @@ Provide in-app notifications for:
 - Reservation cancelled.
 - Collection recorded.
 - Listing approaching collection deadline where practical.
-- Reservation expiry where applicable.
+- Reservation marked NO_SHOW by an authorized donor/admin after the collection deadline.
 - New reservation received by donor.
 - Report/moderation outcome where appropriate.
 
@@ -328,7 +328,7 @@ Use actual database records. Seeded demo records must be identified as demo data
 
 ## 6. Data model proposal
 
-Use PostgreSQL and Prisma. Confirm exact fields, enums, constraints, and indexes during schema design before implementation.
+Use PostgreSQL and Prisma. The MVP decisions below are approved and are the source of truth for schema design.
 
 ### User
 - id (UUID)
@@ -342,14 +342,16 @@ Use PostgreSQL and Prisma. Confirm exact fields, enums, constraints, and indexes
 
 ### Organization
 - id (UUID)
+- ownerId (User relation; required)
 - name
 - description (optional)
 - organizationType
 - contactEmail / contactPhone (optional)
 - address or pickup-area description
 - latitude / longitude (optional)
-- ownerId (User relation)
 - createdAt / updatedAt
+
+A user has one primary role (DONOR, RECIPIENT, or ADMIN) in the MVP. An organization has one owner; do not implement multi-member organization membership or multi-role accounts in this release.
 
 ### Category
 - id
@@ -365,8 +367,8 @@ Use PostgreSQL and Prisma. Confirm exact fields, enums, constraints, and indexes
 - title
 - description
 - imageUrl (optional)
-- quantityAvailable
-- quantityUnit
+- quantityAvailable (positive integer)
+- quantityUnit (required label)
 - preparedAt (optional)
 - bestBeforeAt (optional)
 - collectionDeadline
@@ -383,13 +385,13 @@ Use PostgreSQL and Prisma. Confirm exact fields, enums, constraints, and indexes
 - id (UUID)
 - listingId
 - recipientId
-- quantity
-- status (CONFIRMED, COLLECTED, CANCELLED, EXPIRED)
+- quantity (positive integer)
+- status (CONFIRMED, COLLECTED, CANCELLED, NO_SHOW)
 - reservationCode (unique, non-guessable)
 - reservedAt
-- expiresAt (optional if reservation holds have an expiry)
 - collectedAt (optional)
 - cancelledAt (optional)
+- noShowAt (optional)
 - createdAt / updatedAt
 
 ### UserPreference
@@ -437,20 +439,22 @@ Use PostgreSQL and Prisma. Confirm exact fields, enums, constraints, and indexes
 - Enforce foreign keys and deliberate delete behavior.
 - Avoid deleting historical reservations when a listing/user is deactivated.
 - Ensure quantity updates are transaction-safe.
-- Decide whether quantity is integer-only or decimal before implementation; use a suitable Decimal type if fractional units are required.
+- Store listing and reservation quantities as integers; validate positive values at the API boundary and in the database where practical.
 - Never store private pickup instructions in a response returned to unauthenticated users.
 
 ---
 
 ## 7. Reservation lifecycle and concurrency design
 
-MVP state flow:
+Approved MVP state flow:
 
-`CONFIRMED → COLLECTED`  
-`CONFIRMED → CANCELLED`  
-`CONFIRMED → EXPIRED` (only if expiry/hold policy is enabled)
+- `CONFIRMED → COLLECTED`
+- `CONFIRMED → CANCELLED`
+- `CONFIRMED → NO_SHOW` (only an authorized donor or administrator, after the listing collection deadline)
 
-Terminal states cannot transition back to CONFIRMED.
+All three destination states are terminal. There is no PENDING state, timed hold, reservation expiry timestamp, or background expiry job in the MVP. A reservation is confirmed immediately when inventory is successfully reserved. Existing confirmed reservations remain confirmed until cancelled, collected, or marked NO_SHOW by an authorized donor/admin after the deadline.
+
+Listing availability is determined independently from reservation state: a listing stops accepting new reservations at its collection deadline, when cancelled, or when available quantity reaches zero. The listing's status must reflect availability without automatically expiring existing confirmed reservations.
 
 Reservation creation must use a database-safe strategy. Acceptable approaches include:
 1. A conditional atomic update that decrements quantity only when sufficient quantity remains, combined with reservation creation in one transaction; or
@@ -460,7 +464,7 @@ A naive sequence of "read quantity, compare in application code, then update" is
 
 The implementation must handle transaction rollback if reservation creation fails after inventory is decremented.
 
-Cancellation/expiry must restore quantity only when the previous state was a state that had reserved inventory, and only once.
+Cancellation must restore quantity only when the previous state was CONFIRMED, and only once. NO_SHOW and COLLECTED do not restore inventory.
 
 Write unit tests for business rules and e2e/integration tests against an isolated PostgreSQL test database for actual persistence/concurrency behavior.
 
@@ -587,48 +591,17 @@ Design direction:
 
 ```text
 SharePlate/
-├── api/
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   ├── migrations/
-│   │   └── seed.ts
-│   ├── src/
-│   │   ├── auth/
-│   │   ├── users/
-│   │   ├── organizations/
-│   │   ├── categories/
-│   │   ├── food-listings/
-│   │   ├── reservations/
-│   │   ├── recommendations/
-│   │   ├── notifications/
-│   │   ├── reports/
-│   │   ├── admin/
-│   │   ├── analytics/
+├── apps/
+│   ├── api/
 │   │   ├── prisma/
-│   │   ├── common/
-│   │   ├── app.module.ts
-│   │   └── main.ts
-│   ├── test/
-│   ├── .env.example
-│   └── package.json
-├── client/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── features/
-│   │   ├── hooks/
-│   │   ├── lib/
-│   │   ├── context/
-│   │   ├── routes/
-│   │   └── main.tsx
-│   ├── .env.example
-│   └── package.json
+│   │   ├── src/
+│   │   └── test/
+│   └── web/
+│       └── src/
 ├── docs/
 │   ├── decisions/
-│   ├── api/
 │   └── demo/
-├── .github/
-│   └── workflows/
+├── .github/workflows/
 ├── spec.md
 ├── README.md
 ├── DEPLOYMENT.md
@@ -671,7 +644,7 @@ Use modular monolith architecture. Do not split into microservices for this caps
 - Protect private pickup instructions and personal contact details.
 - Use non-guessable reservation codes; do not rely on sequential IDs as authorization.
 - Avoid logging passwords, tokens, or sensitive pickup information.
-- Public listing data should contain only approximate location.
+- Public listing data should contain only the approximate pickup area; exact pickup instructions are private and must be authorization-checked on every response.
 - Admin registration must be provisioned securely outside public registration.
 - Image upload must validate type/size and use a trusted storage provider if enabled.
 
