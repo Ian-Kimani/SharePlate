@@ -50,7 +50,7 @@ export default function BrowsePage() {
     } finally {
       setLoading(false);
     }
-  }, [query, categoryId]);
+  }, []);
 
   useEffect(() => {
     apiRequest<Category[]>('/v1/categories').then(setCategories).catch(() => setCategories([]));
