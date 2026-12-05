@@ -34,7 +34,7 @@ export default function BrowsePage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const loadListings = useCallback(async (search = query, category = categoryId) => {
+  const loadListings = useCallback(async (search: string, category: string) => {
     setLoading(true);
     setError('');
     try {
@@ -54,7 +54,7 @@ export default function BrowsePage() {
 
   useEffect(() => {
     apiRequest<Category[]>('/v1/categories').then(setCategories).catch(() => setCategories([]));
-    void loadListings();
+    void loadListings('', '');
   }, [loadListings]);
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -72,7 +72,7 @@ export default function BrowsePage() {
         method: 'POST',
         body: JSON.stringify({ listingId, quantity }),
       }, accessToken);
-      await loadListings();
+      await loadListings(query, categoryId);
       window.alert('Reservation confirmed. View your reservation for pickup details.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not reserve this listing.');
