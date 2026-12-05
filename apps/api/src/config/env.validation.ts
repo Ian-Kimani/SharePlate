@@ -55,7 +55,7 @@ export function validateEnvironment(config: Record<string, unknown>): AppEnviron
       const parsedOrigin = new URL(origin);
       if (
         (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') ||
-        parsedOrigin.origin !== origin.replace(/\\/$/, '')
+        parsedOrigin.origin !== (origin.endsWith('/') ? origin.slice(0, -1) : origin)
       ) {
         throw new Error('Invalid frontend origin');
       }
