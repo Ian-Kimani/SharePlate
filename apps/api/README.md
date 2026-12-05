@@ -46,6 +46,20 @@ committed example value in production.
 
 Never use `prisma migrate dev` against production. Never commit a real database URL.
 
+## Food listing endpoints
+
+- `POST /api/v1/food-listings` — donor creates a listing.
+- `GET /api/v1/food-listings/mine` — donor views owned listings and private pickup instructions.
+- `GET /api/v1/food-listings/:id` — public listing details; exact pickup instructions and coordinates are omitted.
+- `PATCH /api/v1/food-listings/:id` — donor edits an owned listing.
+- `POST /api/v1/food-listings/:id/pause` and `/publish` — pause or republish an eligible listing.
+- `DELETE /api/v1/food-listings/:id` — soft-cancel an owned listing; history is retained.
+
+A public listing shows the approximate pickup area only. Private pickup instructions and precise
+coordinates are returned only from the donor's own-listings endpoint until the confirmed-reservation
+recipient workflow is implemented. Images are optional. Allergen information explicitly distinguishes
+declared data from unknown/not-provided data; missing information is never a safety guarantee.
+
 ## Checks
 
 ```bash
