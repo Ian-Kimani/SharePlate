@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { FoodListingsModule } from './food-listings/food-listings.module';
+import { ReservationsModule } from './reservations/reservations.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { FoodListingsModule } from './food-listings/food-listings.module';
     UsersModule,
     OrganizationsModule,
     FoodListingsModule,
+    ReservationsModule,
   ],
   providers: [RequestIdMiddleware],
 })
