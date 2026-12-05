@@ -152,7 +152,7 @@ export class FoodListingsService {
           const { pickupLatitude, pickupLongitude, ...publicListing } = listing;
           const distanceKm =
             pickupLatitude !== null && pickupLongitude !== null
-              ? this.distanceKm(query.latitude!, query.longitude!, pickupLatitude, pickupLongitude)
+              ? Number(this.distanceKm(query.latitude!, query.longitude!, pickupLatitude, pickupLongitude).toFixed(1))
               : null;
           return { ...publicListing, distanceKm };
         })
