@@ -239,7 +239,10 @@ export class FoodListingsService {
     ) {
       throw new BadRequestException('Best-before date cannot be earlier than preparation date');
     }
-    if (input.allergenInfoStatus === AllergenInfoStatus.DECLARED && (!input.allergens || input.allergens.length === 0)) {
+    if (
+      input.allergenInfoStatus === AllergenInfoStatus.DECLARED &&
+      (!input.allergens || this.normalizeAllergens(input.allergens).length === 0)
+    ) {
       throw new BadRequestException('List declared allergens or mark allergen information as unknown/not provided');
     }
   }
