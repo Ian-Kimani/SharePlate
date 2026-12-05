@@ -9,6 +9,7 @@ import { AllergenInfoStatus, ListingStatus, Prisma, UserRole } from '@prisma/cli
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFoodListingDto } from './dto/create-food-listing.dto';
 import { UpdateFoodListingDto } from './dto/update-food-listing.dto';
+import { FoodListingQueryDto } from './dto/food-listing-query.dto';
 
 const PUBLIC_LISTING_SELECT = {
   id: true,
@@ -30,6 +31,12 @@ const PUBLIC_LISTING_SELECT = {
   donor: { select: { name: true } },
   organization: { select: { name: true, organizationType: true } },
   category: { select: { id: true, name: true } },
+} satisfies Prisma.FoodListingSelect;
+
+const DISCOVERY_LISTING_SELECT = {
+  ...PUBLIC_LISTING_SELECT,
+  pickupLatitude: true,
+  pickupLongitude: true,
 } satisfies Prisma.FoodListingSelect;
 
 const OWNER_LISTING_SELECT = {
@@ -86,6 +93,115 @@ export class FoodListingsService {
       },
       select: OWNER_LISTING_SELECT,
     });
+  }
+
+
+  async discover(query: FoodListingQueryDto) {
+    const hasLatitude = query.latitude !== undefined;
+    const hasLongitude = query.longitude !== undefined;
+    if (hasLatitude !== hasLongitude) {
+      throw new BadRequestException('Latitude and longitude must be provided together');
+    }
+    if (query.radiusKm !== undefined && !hasLatitude) {
+      throw new BadRequestException('A radius filter requires latitude and longitude');
+    }
+    if (query.sort === 'distance' && !hasLatitude) {
+      throw new BadRequestException('Distance sorting requires latitude and longitude');
+    }
+
+    const filters: Prisma.FoodListingWhereInput[] = [
+      { status: ListingStatus.AVAILABLE },
+      { collectionDeadline: { gt: new Date() } },
+      { quantityAvailable: { gt: 0 } },
+    ];
+    if (query.q?.trim()) {
+      filters.push({
+        OR: [
+          { title: { contains: query.q.trim(), mode: 'insensitive' } },
+          { description: { contains: query.q.trim(), mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (query.categoryId) filters.push({ categoryId: query.categoryId });
+    if (query.minQuantity !== undefined) {
+      filters.push({ quantityAvailable: { gte: query.minQuantity } });
+    }
+
+    const excludedAllergens = query.excludeAllergens
+      ?.split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean) ?? [];
+    if (excludedAllergens.length > 0) {
+      filters.push(
+        { allergenInfoStatus: AllergenInfoStatus.DECLARED },
+        { NOT: { allergens: { hasSome: excludedAllergens } } },
+      );
+    }
+
+    const where: Prisma.FoodListingWhereInput = { AND: filters };
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+
+    if (hasLatitude && hasLongitude) {
+      const candidates = await this.prisma.foodListing.findMany({
+        where,
+        select: DISCOVERY_LISTING_SELECT,
+      });
+      const ranked = candidates
+        .map((listing) => {
+          const { pickupLatitude, pickupLongitude, ...publicListing } = listing;
+          const distanceKm =
+            pickupLatitude !== null && pickupLongitude !== null
+              ? this.distanceKm(query.latitude!, query.longitude!, pickupLatitude, pickupLongitude)
+              : null;
+          return { ...publicListing, distanceKm };
+        })
+        .filter((listing) =>
+          query.radiusKm === undefined ||
+          (listing.distanceKm !== null && listing.distanceKm <= query.radiusKm),
+        )
+        .sort((a, b) => {
+          if (query.sort === 'distance') {
+            return (a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY);
+          }
+          if (query.sort === 'deadline') {
+            return a.collectionDeadline.getTime() - b.collectionDeadline.getTime();
+          }
+          return b.createdAt.getTime() - a.createdAt.getTime();
+        });
+
+      const total = ranked.length;
+      return {
+        data: ranked.slice((page - 1) * limit, page * limit),
+        meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      };
+    }
+
+    const [total, listings] = await Promise.all([
+      this.prisma.foodListing.count({ where }),
+      this.prisma.foodListing.findMany({
+        where,
+        orderBy: query.sort === 'deadline' ? { collectionDeadline: 'asc' } : { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: PUBLIC_LISTING_SELECT,
+      }),
+    ]);
+
+    return {
+      data: listings,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  private distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const radians = (degrees: number) => (degrees * Math.PI) / 180;
+    const deltaLatitude = radians(lat2 - lat1);
+    const deltaLongitude = radians(lon2 - lon1);
+    const a =
+      Math.sin(deltaLatitude / 2) ** 2 +
+      Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(deltaLongitude / 2);
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
   async findMine(donorId: string, role: UserRole) {
