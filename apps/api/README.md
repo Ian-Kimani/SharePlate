@@ -116,3 +116,7 @@ and to the listing donor.
 
 The recipient receives exact pickup instructions only while their reservation is CONFIRMED. Public
 listing responses never include those instructions or precise pickup coordinates.
+
+## Categories
+
+- `GET /api/v1/categories` — list active food categories for donor listing forms and discovery filters.
