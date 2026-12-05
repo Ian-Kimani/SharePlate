@@ -139,6 +139,19 @@ describe('Identity and organization API (e2e)', () => {
     expect(response.body.ownerId).toBeUndefined();
 
     await request(app.getHttpServer())
+      .get('/api/v1/organizations/me')
+      .set('Authorization', `Bearer ${donorToken}`)
+      .expect(200)
+      .expect(({ body }) => expect(body.id).toBe(response.body.id));
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/organizations/me')
+      .set('Authorization', `Bearer ${donorToken}`)
+      .send({ name: 'Updated Community Kitchen' })
+      .expect(200)
+      .expect(({ body }) => expect(body.name).toBe('Updated Community Kitchen'));
+
+    await request(app.getHttpServer())
       .post('/api/v1/organizations')
       .set('Authorization', `Bearer ${donorToken}`)
       .send({ name: 'Second Organization', organizationType: 'OTHER' })
