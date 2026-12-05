@@ -21,7 +21,7 @@ Create a Web Service from the SharePlate GitHub repository.
 - **Build command:**
 
 ```bash
-npm install
+npm install --include=dev
 npm run prisma:generate --workspace @shareplate/api
 npm run build --workspace @shareplate/api
 ```
@@ -99,7 +99,7 @@ From the repository root:
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
-npm install
+npm install --include=dev
 npm run prisma:generate --workspace @shareplate/api
 npm run prisma:validate --workspace @shareplate/api
 npm run prisma:migrate:dev --workspace @shareplate/api
