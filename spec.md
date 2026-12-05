@@ -509,6 +509,7 @@ Use REST, JSON, and a consistent prefix: `/api/v1`.
 - GET `/reservations/:id`
 - PATCH `/reservations/:id/cancel`
 - PATCH `/reservations/:id/collect`
+- PATCH `/reservations/:id/no-show` (authorized donor/admin after the collection deadline)
 - GET `/food-listings/:id/reservations` (listing owner/admin)
 
 ### Recommendations
