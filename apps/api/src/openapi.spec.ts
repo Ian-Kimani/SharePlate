@@ -1,0 +1,30 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AppModule } from './app.module';
+import { createOpenApiDocument } from './openapi';
+
+describe('OpenAPI document', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    process.env.NODE_ENV = 'test';
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleFixture.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('generates a versioned document containing health routes', () => {
+    const document = createOpenApiDocument(app);
+
+    expect(document.info.title).toBe('SharePlate API');
+    expect(document.info.version).toBe('1.0.0');
+    expect(document.paths['/health']).toBeDefined();
+    expect(document.paths['/health/ready']).toBeDefined();
+  });
+});
