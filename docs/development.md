@@ -37,3 +37,14 @@ NestJS and React-specific scripts.
 
 Never commit real credentials. Each application must document required variables and provide a
 safe `.env.example` when its configuration is introduced. Local `.env` files are ignored.
+
+## Continuous integration
+
+GitHub Actions runs on pull requests and pushes to `main`. The workflow installs the npm
+workspaces, generates and validates the Prisma client/schema, applies migrations to an ephemeral
+PostgreSQL 16 service, runs the seed twice, then runs formatting, lint, type-check, tests, and
+builds. It uses a disposable CI database and does not require a developer's local database.
+
+The repository still needs a committed root `package-lock.json` generated with the pinned Node/npm
+versions. Until that lockfile is committed, CI uses `npm install` rather than `npm ci`; this is a
+known reproducibility follow-up and must be resolved before final release.
