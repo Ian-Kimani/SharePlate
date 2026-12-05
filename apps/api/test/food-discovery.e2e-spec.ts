@@ -87,8 +87,8 @@ describe('Food discovery API (e2e)', () => {
         quantityUnit: 'packs',
         allergens: ['peanut'],
         allergenInfoStatus: 'DECLARED',
-        pickupLatitude: -1.2921,
-        pickupLongitude: 36.8219,
+        pickupLatitude: -1.31,
+        pickupLongitude: 36.85,
       },
       {
         title: 'Green vegetables',
